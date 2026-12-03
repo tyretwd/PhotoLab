@@ -18,7 +18,9 @@ def components(a):
 def diagnostics(a):
     x,hsv,y,lab=components(a)
     h,s=hsv[:,:,0],hsv[:,:,1]
-    idx=np.argmin(np.abs((h[:,:,None]-CENTERS+180)%360-180),axis=2)
+    idx=np.zeros(h.shape,np.uint8); best=np.full(h.shape,361,np.float32)
+    for i,center in enumerate(CENTERS):
+        distance=np.abs((h-center+180)%360-180); update=distance<best; idx[update]=i; best[update]=distance[update]
     colorful=(s>.17)&(y>.08)&(y<.96)
     rows=[]
     for i,name in enumerate(HUES):
@@ -84,7 +86,7 @@ def defaults(m,c,style):
 def render(a,p):
     b=a.copy(); strength=p['denoise']
     if strength>0:
-        b=cv2.cvtColor(cv2.fastNlMeansDenoisingColored(cv2.cvtColor(b,cv2.COLOR_RGB2BGR),None,strength,strength,7,21),cv2.COLOR_BGR2RGB)
+        b=cv2.cvtColor(cv2.fastNlMeansDenoisingColored(cv2.cvtColor(b,cv2.COLOR_RGB2BGR),None,strength,strength,7,11),cv2.COLOR_BGR2RGB)
     x=b.astype(np.float32)/255
     # sRGB transfer for approximate exposure; no scene-referred reconstruction.
     linear=np.where(x<=.04045,x/12.92,((x+.055)/1.055)**2.4)*2**p['ev']; x=np.where(linear<=.0031308,12.92*linear,1.055*np.maximum(linear,0)**(1/2.4)-.055)

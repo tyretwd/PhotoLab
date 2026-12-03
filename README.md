@@ -1,28 +1,56 @@
-# PhotoLab 2 — local photo editing coach
+# PhotoLab 1.0.0
 
-## Upgrade an existing PhotoLab installation (Mac)
-Stop the old server in Terminal using Control+C. Extract the ZIP in Downloads. In Terminal:
+**Understand light. Refine color. Make it yours.**
 
-```bash
-cd ~/Downloads/PhotoLab_v2
-cp app.py engine.py colorlab.py wheel.py requirements.txt launch.command README.md ~/Downloads/PhotoLab/
-cd ~/Downloads/PhotoLab
-bash launch.command
+A rule-based photographic darkroom companion for beginners and professionals. JPEG and DNG analysis, guided editing recipes for Darktable and ArtCraft LightCraft, color sampling, scopes and preview controls. No AI API key required.
+
+## Update an existing Streamlit website (no Terminal)
+
+1. Extract `PhotoLab_1.0.0.zip` in Finder. Open your existing GitHub repository (the one already connected to Streamlit). Stay on its deployed branch, normally `main`. Do not rename the repository or change `app.py`'s location.
+2. Click **Add file → Upload files**. Drag the nine files `app.py`, `engine.py`, `colorlab.py`, `wheel.py`, `coach.py`, `brand.py`, `requirements.txt`, `launch.command`, and `README.md` from the extracted folder. Upload files directly into the repository root, not the whole folder or the ZIP. Do not upload `.venv`, photos, credentials, or `__pycache__`. Commit with message `Release PhotoLab 1.0.0`. If your branch is protected, create a pull request and merge it.
+3. Add the theme file: in the same repo select **Add file → Create new file**, enter `.streamlit/config.toml` as the name, and paste the configuration below. If the file already exists, open it and use the pencil icon to edit it instead. Commit. This step is important for readable dark-themed controls.
+
+```toml
+[theme]
+base = "dark"
+primaryColor = "#9FD8B9"
+backgroundColor = "#10151D"
+secondaryBackgroundColor = "#18242C"
+textColor = "#EDF3EE"
+font = "sans serif"
+
+[server]
+maxUploadSize = 150
+
+[browser]
+gatherUsageStats = false
 ```
 
-This overwrites only the listed application source files, keeping the original virtual environment. If desired, back up those files before copying. If your folder names differ, adjust the paths. Open http://127.0.0.1:8501 manually. Keep Terminal running. No new Python dependencies are required for v1 users. The headless launcher avoids the first-run email prompt and checks existing imports before attempting installation. For a separate fresh installation, simply run `bash launch.command` in the v2 folder; first-time dependency installation requires internet.
+4. Open your existing website. Streamlit watches the deployed GitHub branch and normally updates after commits. No new app is required. If stale, open https://share.streamlit.io, locate the app, open its menu, and select **Reboot**. Use **Manage app** to inspect logs if an error appears. Keep the existing Python version if it worked (3.12 recommended for fresh deployments).
+5. If you want a URL without `2`, edit the app's subdomain in Streamlit app settings, if the desired name is available. This changes the public URL; old bookmarks may no longer work. Renaming the displayed product does not require changing the URL.
 
-## Workflow
-1. Upload JPEG/DNG. Choose Darktable or generic Lightcraft workflow and style.
-2. Editing guide gives Apply / Check / Optional steps and verification checks. Sidebar adjustments update the preview and instructions; not native editor-exact values.
-3. Color lab: analyze hue coverage and tonal color, try selective saturation or split toning, inspect RGB/luma waveform and HSV-based vectorscope. The neutral sampler only works on a known neutral object; use its position sliders to choose a patch. Its correction units are preview-only.
-4. Hue wheel: choose original/preview; click meaningful regions; compare angles and saturation; change radius or weighting for new samples; undo/clear; export PNG or CSV. Save before changing other controls because Streamlit reruns may reset the component. Samples are independent of the Python editing controls.
-5. Review & export: export text/JSON instructions, preview JPEG, or compare an edited JPEG. Open a working copy in Darktable if installed.
+If the upgrade fails, revert the release commits in GitHub or restore the previous source files from the repository history. Do not delete your Streamlit app.
 
-## References
-- Darktable Landscapes, Hue Wheel Picker: https://dtcolourwheel.netlify.app/ — inspiration for click-to-sample wheel, multiple markers, sample radius and export. Independently implemented in wheel.py, no external assets or network calls.
-- Darktable 5.8 color balance RGB: https://docs.darktable.org/usermanual/5.8/en/module-reference/processing-modules/color-balance-rgb/
-- Darktable 5.8 color equalizer: https://docs.darktable.org/usermanual/5.8/en/module-reference/processing-modules/color-equalizer/
+## Local operation (optional)
 
-## Limitations
-Offline heuristic computer vision, not a learned vision model. Rendered preview resized to 1800px; the hue picker downsizes further to 1100x800. DNG requires RawPy; not every camera RAW file is supported. Preview is not Darktable's actual scene-referred rendering, and display HSV angles differ from Darktable's hue space. No direct XMP import. Color dominance does not imply error. Lightcraft product/version not confirmed; generic controls only. No photos sent to any service. Browser component runs local JavaScript; exported sample CSV and wheel are separate from the main recipe. PNG/CSV download depends on browser iframe download support. Tested Python analysis with original river JPEG and synthetic cases, not full browser UI or macOS/DNG in this environment.
+Run `bash launch.command` on macOS, or install dependencies and run `python -m streamlit run app.py`. First installation needs internet access. Local operation does not send images to an external host; cloud deployments do process images on the cloud server. No shared cross-session image cache is used; uploads and the active rendered photo remain in the Streamlit session. This is not a guarantee of platform-level privacy. Avoid confidential uploads on a public app.
+
+## The workflow
+
+- **Guided recipe**: select your editor and desired look. Upload a photo. Review potential technical issues, follow the checklist, and adjust only what helps. Each step has a rationale and a stopping criterion. Values are trial settings relative to your existing baseline.
+- **Color studio**: sample important colors on a hue wheel, examine palette coverage, and optionally check a known neutral patch. Choose a look for a reason, not merely because a slider is available. Use selective saturation to restrain competing hues. Scopes and tonal balance help advanced users compare before/after.
+- **Preview**: adjust sidebar exposure, shadows, highlights, noise, saturation, warmth, tint, contrast, split toning and selected hue. These approximate display-space operations are not a reproduction of either editor's processing pipeline.
+- **Diagnostics**: histogram, channel clipping proxy, metadata and candidate region maps. Treat them as measurement aids rather than quality scores.
+- **Review & export**: download the editing recipe as text or JSON or save a small preview JPEG. Upload your real edited JPEG for comparison. The original is never rewritten. No XMP or auto-application in desktop editors.
+
+## Technical details and limits
+
+- Python + Streamlit + NumPy + OpenCV + Pillow + rawpy. Analysis is based on heuristics, not a trained semantic model; it cannot determine artistic intent, identify subjects reliably, or diagnose a cast from scenery alone.
+- JPEGs are oriented using EXIF and converted from an embedded ICC profile to sRGB when possible. DNG is developed to half-size using camera white balance and resized to at most 1200px for analysis. Large RAW files can still exhaust cloud memory during decoding; use a JPEG export or local mode if necessary. Cloud uploads capped at 150 MB per file by config. Multiple uploads are selectable, one decoded at a time; avoid very large batches.
+- The noise proxy is a fine-scale residual on the resized preview, not an ISO-specific measurement. Downsampling can conceal grain. Inspect the original at 100%. Histogram and clipping reflect the rendered preview, not sensor data.
+- Darktable and LightCraft settings are suggestions. LightCraft's actual controls depend on installed build; guidance uses its documented Light, Color, Color Mixer and three-way color grading capabilities. Some effects such as denoise may be unavailable. No external editor integration in the website.
+- The hue wheel is an original implementation inspired by Darktable Landscapes' Hue Wheel Picker (https://dtcolourwheel.netlify.app/); sample data remains in the embedded component until it is rerun. HSV hue angles differ from editor-native spaces. The visual design takes broad inspiration from ArtCraft (https://getartcraft.com/) but uses an independent PhotoLab identity.
+
+## Verification
+
+Python syntax checks and processing tests were run on a real JPEG and flat gray, black and white synthetic images, with four looks and both editing recipes. Scopes, preview rendering and JSON recipe serialization passed. Streamlit UI, macOS, live cloud deployment and DNG decoding were not exercised in the build environment; verify on the deployed app.
