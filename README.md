@@ -1,4 +1,8 @@
-# PhotoLab 1.0.0
+# Optional AI coach (1.1.0)
+
+See [AI_SETUP.md](AI_SETUP.md) for the free-tier setup, access-code configuration, privacy notice, and GitHub/Streamlit upgrade. Standard tools remain independent of Gemini. AI calls occur only when explicitly requested and consented to.
+
+# PhotoLab 1.1.0
 
 **Understand light. Refine color. Make it yours.**
 
@@ -6,8 +10,8 @@ A rule-based photographic darkroom companion for beginners and professionals. JP
 
 ## Update an existing Streamlit website (no Terminal)
 
-1. Extract `PhotoLab_1.0.0.zip` in Finder. Open your existing GitHub repository (the one already connected to Streamlit). Stay on its deployed branch, normally `main`. Do not rename the repository or change `app.py`'s location.
-2. Click **Add file → Upload files**. Drag the nine files `app.py`, `engine.py`, `colorlab.py`, `wheel.py`, `coach.py`, `brand.py`, `requirements.txt`, `launch.command`, and `README.md` from the extracted folder. Upload files directly into the repository root, not the whole folder or the ZIP. Do not upload `.venv`, photos, credentials, or `__pycache__`. Commit with message `Release PhotoLab 1.0.0`. If your branch is protected, create a pull request and merge it.
+1. Extract `PhotoLab_1.1.0.zip` in Finder. Open your existing GitHub repository (the one already connected to Streamlit). Stay on its deployed branch, normally `main`. Do not rename the repository or change `app.py`'s location.
+2. Click **Add file → Upload files**. Drag the nine files `app.py`, `engine.py`, `colorlab.py`, `wheel.py`, `coach.py`, `brand.py`, `requirements.txt`, `launch.command`, and `README.md` from the extracted folder. Upload files directly into the repository root, not the whole folder or the ZIP. Do not upload `.venv`, photos, credentials, or `__pycache__`. Commit with message `Release PhotoLab 1.1.0`. If your branch is protected, create a pull request and merge it.
 3. Add the theme file: in the same repo select **Add file → Create new file**, enter `.streamlit/config.toml` as the name, and paste the configuration below. If the file already exists, open it and use the pencil icon to edit it instead. Commit. This step is important for readable dark-themed controls.
 
 ```toml

@@ -3,3 +3,4 @@ numpy>=1.26,<3
 opencv-python-headless>=4.9,<5
 Pillow>=10,<13
 rawpy>=0.21,<1
+requests>=2.31,<3

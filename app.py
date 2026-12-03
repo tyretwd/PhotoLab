@@ -8,12 +8,13 @@ from colorlab import diagnostics, render, scope, sample, marked, HUES
 from wheel import wheel_html
 from coach import assess, recipe, palette_strategy
 from brand import CSS, HERO, FLOW
+from ai_workspace import workspace as ai_workspace
 
 st.set_page_config(page_title='PhotoLab | Your photographic darkroom companion',page_icon='✳',layout='wide')
 st.markdown(CSS,unsafe_allow_html=True)
 st.markdown(HERO,unsafe_allow_html=True)
 st.markdown(FLOW,unsafe_allow_html=True)
-st.caption('PhotoLab is an independent editing companion, not a replacement for your editor. No AI API or account is required. On hosted deployments, uploaded photos are processed on the host, not entirely in your browser.')
+st.caption('PhotoLab is an independent editing companion, not a replacement for your editor. Standard tools need no AI API; optional AI coaching requires a configured free-tier Gemini key. On hosted deployments, uploaded photos are processed on the host, not entirely in your browser.')
 
 # Avoid cross-session image caches. Retain only the current photo in session state.
 def process(data,name):
@@ -23,9 +24,9 @@ def process(data,name):
 editor=st.sidebar.selectbox('Your editing software',['Darktable','LightCraft'],help='Changes the editing recipe to match your selected software. LightCraft controls may vary by version.')
 style=st.sidebar.selectbox('Desired look',['Natural','Cinematic','Moody','Vibrant'],help='Natural starts with technical corrections. Other looks add optional creative suggestions; they are not quality rankings.')
 level=st.sidebar.radio('Experience',['Guided','Professional'],help='Guided mode emphasizes practical steps. Professional mode exposes numerical diagnostics and scopes.')
-st.sidebar.caption('PHOTOLAB / 1.0.0')
+st.sidebar.caption('PHOTOLAB / 1.1.0')
 with st.sidebar.expander('How PhotoLab works'):
-    st.write('It measures a rendered image using computer vision, then suggests trial edits. It does not recognize subjects or judge artistic quality like a trained vision model. You decide what looks right.')
+    st.write('It measures a rendered image using computer vision, then suggests trial edits. Standard analysis does not recognize subjects. Optional AI coaching interprets a rendered photo and the measurements; you decide what looks right.')
     st.markdown('[Darktable manual](https://docs.darktable.org/usermanual/) · [LightCraft](https://getartcraft.com/apps/lightcraft)')
 
 st.subheader('01 / Open a photograph')
@@ -34,7 +35,7 @@ files=st.file_uploader('Drop JPEG or DNG files here',type=['jpg','jpeg','dng'],a
 if not files:
     st.info('Upload a photo to begin. PhotoLab will explain what to keep, what to check and what to try next.')
     with st.expander('Explore the tools',expanded=True):
-        st.write('**Guided recipe:** follow editor-specific steps with explanations and stopping points. **Color studio:** sample colors and explore harmony, correct verified casts and compare scopes. **Preview:** experiment without touching your original. **Diagnostics:** see exposure distribution and texture maps. **Review & export:** save your editing plan and reassess an edited image.')
+        st.write('**Guided recipe:** follow editor-specific steps with explanations and stopping points. **AI coach:** request photo-specific critique, follow-ups, reference matching and edit review. **Color studio:** sample colors and explore harmony, correct verified casts and compare scopes. **Preview:** experiment without touching your original. **Diagnostics:** see exposure distribution and texture maps. **Review & export:** save your editing plan and reassess an edited image.')
     st.stop()
 i=st.selectbox('Active photograph',range(len(files)),format_func=lambda i:files[i].name,help='Switch between your uploaded files; analysis runs on one file at a time.')
 f=files[i]; data=f.getvalue(); ident=hashlib.sha256(data).hexdigest(); key=ident[:16]+'-'+style+'-'
@@ -70,8 +71,10 @@ st.subheader('02 / See the difference')
 cols=st.columns(2);cols[0].image(a,caption='Original rendering',use_container_width=True);cols[1].image(b,caption='Suggested preview · approximate',use_container_width=True)
 st.caption('Compare the same region in both images. The preview is an experiment, not a full-resolution edit or an exact Darktable/LightCraft render. Adjust the controls in the sidebar.')
 strategy,dominant=palette_strategy(c)
-workspace=st.radio('Workspace',['Guided recipe','Color studio','Diagnostics','Review & export'],horizontal=True,key='workspace',help='Start with the recipe, then move to color if needed. Diagnostics and export are available whenever you want them.')
+workspace=st.radio('Workspace',['Guided recipe','AI coach','Color studio','Diagnostics','Review & export'],horizontal=True,key='workspace',help='Start with the recipe, then move to color if needed. Diagnostics and export are available whenever you want them.')
 neutral=st.session_state.get('neutral-'+ident)
+if workspace=='AI coach':
+    ai_workspace(a,meta,m,c,ident,editor,style,level)
 if workspace=='Color studio':
     st.subheader('Grade with intention')
     st.write('Color correction fixes unwanted casts or excessive intensity. Color grading creates a deliberate mood. You do not have to grade every photograph.')
@@ -143,8 +146,8 @@ elif workspace=='Diagnostics':
 elif workspace=='Review & export':
     st.subheader('Take the recipe with you')
     st.write('Save the text guide to follow in your editor, or JSON for a structured record. Export the preview for comparison only; it is not a full-resolution developed RAW.')
-    report=dict(version='1.0.0',file=f.name,editor=editor,style=style,metadata=meta,measurements={k:v for k,v in m.items() if not isinstance(v,np.ndarray)},color=c,neutral=neutral,steps=steps,preview_controls=p)
-    text='PhotoLab 1.0.0 | '+f.name+' | '+editor+'\n\n'+ '\n\n'.join(f'{j}. [{s["priority"]}] {s["module"]}\n{s["action"]}\nWhy: {s["why"]}\nVerify: {s["check"]}' for j,s in enumerate(steps,1))
+    report=dict(version='1.1.0',file=f.name,editor=editor,style=style,metadata=meta,measurements={k:v for k,v in m.items() if not isinstance(v,np.ndarray)},color=c,neutral=neutral,steps=steps,preview_controls=p)
+    text='PhotoLab 1.1.0 | '+f.name+' | '+editor+'\n\n'+ '\n\n'.join(f'{j}. [{s["priority"]}] {s["module"]}\n{s["action"]}\nWhy: {s["why"]}\nVerify: {s["check"]}' for j,s in enumerate(steps,1))
     st.download_button('Download editing guide (.txt)',text,file_name='photolab-guide.txt');st.download_button('Download analysis (.json)',json.dumps(report,indent=2),file_name='photolab-recipe.json')
     buf=io.BytesIO();Image.fromarray(b).save(buf,format='JPEG',quality=95);st.download_button('Download preview (.jpg)',buf.getvalue(),file_name='photolab-preview.jpg')
     st.subheader('Review your finished edit');st.write('After editing the original in your desktop editor, export a JPEG and compare it with the starting point. Use similar crops and color profiles. Numbers are not an aesthetic grade.')
@@ -153,4 +156,4 @@ elif workspace=='Review & export':
         try:
             ra,_,rm,rc=process(revised.getvalue(),revised.name);x,y=st.columns(2);x.image(a,caption='Original');y.image(ra,caption='Your actual edit');st.table([{'Metric':k,'Original':m[k],'Edited':rm[k]} for k in ['noise','dark','bright','range','saturation']]);st.write(palette_strategy(rc)[0]);st.caption('Inspect grain, highlight detail and the main subject visually before making further changes.')
         except Exception as e: st.error(f'Could not review the edited JPEG: {e}')
-st.markdown('<div class="pl-foot">PHOTOLAB 1.0.0 &nbsp; / &nbsp; Understand light. Refine color. Make it yours.</div>',unsafe_allow_html=True)
+st.markdown('<div class="pl-foot">PHOTOLAB 1.1.0 &nbsp; / &nbsp; Understand light. Refine color. Make it yours.</div>',unsafe_allow_html=True)
